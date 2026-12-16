@@ -1,0 +1,20 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Backend media files
+backend/media/
+
+# Temporary experiments
+.test/
+
+# Logs
+*.log
+
+
+# Compiled backend binary
+backend/vera-server
+
+# Compiled backend binary
+backend/vera-server

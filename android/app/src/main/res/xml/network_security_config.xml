@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Production-safe default: cleartext HTTP is never permitted. The debug source
+  set overrides this file to allow cleartext only for the local development
+  backend (127.0.0.1 / localhost) running on the same device.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

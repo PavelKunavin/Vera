@@ -1,0 +1,13 @@
+<resources>
+    <!--
+      Platform base theme (no AppCompat dependency). Edge-to-edge is enabled at
+      runtime via Activity.enableEdgeToEdge(); the bars are made transparent and
+      the light-status-bar flag keeps icon contrast on a light background.
+    -->
+    <style name="Theme.Vera" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

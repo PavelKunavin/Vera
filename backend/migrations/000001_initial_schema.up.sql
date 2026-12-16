@@ -1,0 +1,22 @@
+-- 000001_initial_schema.up.sql
+--
+-- Initial migration for the Vera backend.
+--
+-- The foundation stage deliberately creates no business tables. The identity,
+-- cinemaroom, catalog, licensing, billing, viewing and chat modules are still
+-- being designed and must not have their schemas guessed ahead of an agreed
+-- data model.
+--
+-- The schema_migrations bookkeeping table is not created here: the migration
+-- runner creates it before applying any migration, so every run can tell
+-- which migrations are pending.
+--
+-- This migration therefore makes no schema change. It exists so that the
+-- migration mechanism has a first, real, versioned step, and so future
+-- migrations have a preceding version to follow.
+--
+-- Note: no extension is enabled here on purpose. PostgreSQL 13 and newer
+-- provide gen_random_uuid() without pgcrypto, and enabling extensions can
+-- require privileges that are not always available on a managed server.
+
+SELECT 1;

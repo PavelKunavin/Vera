@@ -1,0 +1,28 @@
+-- 000017_catalog_license_binding.up.sql
+--
+-- Optional binding of a film to a prepared licence terms version.
+--
+-- Why this exists: an administrator preparing a film needs to say which licence
+-- terms it is meant to run under, so the film is not merely stored but tied to
+-- the rights that govern its use. This migration adds a single nullable column:
+--
+--   * license_terms_version_id - the licence terms version the film is bound
+--     to, or NULL when it has no binding yet.
+--
+-- It is intentionally NOT a foreign key. The licensing module owns the
+-- licenses, license_terms_versions and license_terms_territories tables, and the
+-- catalog must not hold a hard reference into another module's table (exactly as
+-- licensing references catalog_contents through a key only and viewing keeps a
+-- plain uuid for the payment it relates to). The terms version id is validated
+-- through the licensing module's public interface at the moment the binding is
+-- set, so a binding always points at real terms when it is written.
+--
+-- The catalog does NOT interpret or enforce the terms: availability is decided
+-- only by the licensing module's own check. The binding is descriptive — it
+-- records the administrator's intent and lets the administrative read show it —
+-- and never substitutes for the licensing check that a viewing session performs.
+--
+-- The column is nullable, so no existing row is affected; a film simply has no
+-- binding until one is set.
+
+ALTER TABLE catalog_contents ADD COLUMN license_terms_version_id uuid;
