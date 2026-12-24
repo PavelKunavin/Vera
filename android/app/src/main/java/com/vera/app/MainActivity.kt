@@ -1,8 +1,5 @@
 package com.vera.app
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.vera.BuildConfig
 import com.vera.core.designsystem.VeraTheme
 import com.vera.feature.auth.presentation.AuthViewModel
 import com.vera.feature.catalog.presentation.AdminCatalogViewModel
@@ -71,18 +67,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // AUTH-TRACE: debug-only action that copies the on-device diagnostic
-        // journal to the clipboard. Remove together with AuthTrace.
-        val copyDiagnostics: (() -> Unit)? = if (BuildConfig.DEBUG) {
-            {
-                val journal = app.authTraceJournalReader.readJournal()
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Vera auth trace", journal))
-            }
-        } else {
-            null
-        }
-
         setContent {
             VeraTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -95,7 +79,6 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxSize()
                             .safeDrawingPadding(),
-                        onCopyDiagnostics = copyDiagnostics,
                     )
                 }
             }

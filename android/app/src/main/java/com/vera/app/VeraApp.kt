@@ -28,12 +28,10 @@ fun VeraApp(
     catalogViewModelFactory: ViewModelProvider.Factory,
     viewingViewModelFactory: ViewModelProvider.Factory,
     modifier: Modifier = Modifier,
-    onCopyDiagnostics: (() -> Unit)? = null,
 ) {
     AuthRoot(
         viewModel = authViewModel,
         modifier = modifier,
-        onCopyDiagnostics = onCopyDiagnostics,
         signedInContent = { user ->
             SignedInScreen(
                 user = user,

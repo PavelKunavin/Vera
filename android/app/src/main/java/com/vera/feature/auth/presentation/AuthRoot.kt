@@ -15,9 +15,6 @@ import com.vera.feature.auth.domain.User
 fun AuthRoot(
     viewModel: AuthViewModel,
     modifier: Modifier = Modifier,
-    // AUTH-TRACE: debug-only copy action for the on-device journal. Null hides the
-    // affordance (release, previews). Remove with AuthTrace.
-    onCopyDiagnostics: (() -> Unit)? = null,
     // Content shown for the signed-in state. The default keeps the auth feature's
     // own placeholder, so the auth feature is unchanged when used on its own; the
     // app supplies the real main screen (cinema rooms) here.
@@ -45,12 +42,8 @@ fun AuthRoot(
                 onEmailChange = viewModel::onEmailChanged,
                 onPasswordChange = viewModel::onPasswordChanged,
                 onSubmit = viewModel::submit,
-                // AUTH-TRACE: forward the real entry point (Button/Ime) to the
-                // ViewModel so a duplicated submit is attributable.
-                onSubmitSource = viewModel::submit,
                 onToggleMode = viewModel::setMode,
                 modifier = modifier,
-                onCopyDiagnostics = onCopyDiagnostics,
             )
 
         is AuthUiState.SignedIn ->

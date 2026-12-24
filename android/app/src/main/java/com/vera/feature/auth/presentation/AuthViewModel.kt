@@ -2,7 +2,6 @@ package com.vera.feature.auth.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.vera.core.network.AuthTrace
 import com.vera.feature.auth.domain.AuthError
 import com.vera.feature.auth.domain.AuthRepository
 import com.vera.feature.auth.domain.AuthResult
@@ -12,10 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-// AUTH-TRACE: identifies which UI entry point started a submit, so a duplicated
-// submission can be told apart from a re-issue from a different handler.
-enum class AuthSubmitSource { Button, Ime, Unknown }
 
 /**
  * Owns the auth feature state and exposes it as a [StateFlow] for the UI to
@@ -80,32 +75,13 @@ class AuthViewModel(
     }
 
     /** Submits the current form for login or registration. */
-    fun submit() = submit(AuthSubmitSource.Unknown)
-
-    // AUTH-TRACE: overload that records which UI entry point (Button or Ime) fired
-    // this submission. Defaults keep existing callers/tests source-compatible.
-    fun submit(source: AuthSubmitSource) {
+    fun submit() {
         val current = _uiState.value as? AuthUiState.SignedOut ?: return
         val form = current.form
         if (!form.canSubmit) {
-            // AUTH-TRACE: a submit that reached the ViewModel while another request
-            // is already running (isSubmitting) is the signal of a re-send.
-            AuthTrace.log(
-                "vm.submitIgnored",
-                "source" to source,
-                "reason" to "canSubmit=false",
-                "isSubmitting" to form.isSubmitting,
-            )
             return
         }
 
-        val id = AuthTrace.nextId("submit") // AUTH-TRACE: unique per submission.
-        AuthTrace.log(
-            "vm.submitStart",
-            "id" to id,
-            "source" to source,
-            "mode" to form.mode,
-        )
         _uiState.value = AuthUiState.SignedOut(form.copy(isSubmitting = true, error = null))
         viewModelScope.launch {
             val result = try {
@@ -114,17 +90,12 @@ class AuthViewModel(
                     AuthMode.Register -> repository.register(form.email.trim(), form.password)
                 }
             } catch (cancel: CancellationException) {
-                // AUTH-TRACE: the coroutine (and therefore the in-flight call) was
-                // cancelled. This is logged and then rethrown unchanged — never
-                // swallowed.
-                AuthTrace.log("vm.submitCancelled", "id" to id, "source" to source)
                 throw cancel
             } catch (_: Exception) {
                 // Defense in depth: never let an unexpected failure escape the
                 // coroutine and terminate the app.
                 AuthResult.Failure(AuthError.Server)
             }
-            AuthTrace.log("vm.submitEnd", "id" to id, "source" to source, "result" to (result::class.simpleName))
             when (result) {
                 is AuthResult.Success -> _uiState.value = AuthUiState.SignedIn(result.user)
                 is AuthResult.Failure ->
@@ -161,12 +132,5 @@ class AuthViewModel(
                 state
             }
         }
-    }
-
-    // AUTH-TRACE: logs ViewModel destruction. A new instance after this line means
-    // the screen/Activity was recreated, which resets the submit guard.
-    override fun onCleared() {
-        AuthTrace.log("vm.cleared", "instance" to System.identityHashCode(this))
-        super.onCleared()
     }
 }

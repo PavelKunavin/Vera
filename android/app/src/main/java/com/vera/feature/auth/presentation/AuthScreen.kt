@@ -48,12 +48,6 @@ fun AuthScreen(
     onSubmit: () -> Unit,
     onToggleMode: (AuthMode) -> Unit,
     modifier: Modifier = Modifier,
-    // AUTH-TRACE: distinguishes the UI entry point so a duplicated registration
-    // can be attributed. Default preserves existing call sites (e.g. previews).
-    onSubmitSource: (AuthSubmitSource) -> Unit = { onSubmit() },
-    // AUTH-TRACE: debug-only "copy diagnostic journal" action. Null (the default)
-    // hides the button, so previews and release builds are unaffected.
-    onCopyDiagnostics: (() -> Unit)? = null,
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -120,7 +114,7 @@ fun AuthScreen(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { onSubmitSource(AuthSubmitSource.Ime) }),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                 trailingIcon = {
                     TextButton(onClick = { passwordVisible = !passwordVisible }) {
                         Text(if (passwordVisible) "Hide" else "Show")
@@ -153,7 +147,7 @@ fun AuthScreen(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { onSubmitSource(AuthSubmitSource.Button) },
+                onClick = onSubmit,
                 enabled = form.canSubmit,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -194,22 +188,6 @@ fun AuthScreen(
                         AuthMode.Register -> "Already have an account? Sign in"
                     },
                 )
-            }
-
-            // AUTH-TRACE: debug-only affordance to copy the on-device journal to
-            // the clipboard, so the event sequence can be retrieved without
-            // Logcat. Remove together with AuthTrace.
-            if (onCopyDiagnostics != null) {
-                Spacer(Modifier.height(24.dp))
-                var copied by remember { mutableStateOf(false) }
-                TextButton(
-                    onClick = {
-                        onCopyDiagnostics()
-                        copied = true
-                    },
-                ) {
-                    Text(if (copied) "Diagnostic journal copied" else "Copy diagnostic journal")
-                }
             }
         }
     }

@@ -2,12 +2,7 @@ package com.vera.app
 
 import android.app.Application
 import com.vera.BuildConfig
-import com.vera.core.network.AuthTrace
-import com.vera.core.network.AuthTraceJournalReader
-import com.vera.core.network.CompositeAuthTraceSink
-import com.vera.core.network.FileAuthTraceSink
 import com.vera.core.network.HttpClient
-import com.vera.core.network.LogcatAuthTraceSink
 import com.vera.core.network.LogcatNetworkDiagnostics
 import com.vera.core.realtime.OkHttpRealtimeClient
 import com.vera.core.realtime.RealtimeClient
@@ -36,7 +31,6 @@ import com.vera.feature.viewing.data.HttpViewingRemoteDataSource
 import com.vera.feature.viewing.domain.PlaybackRepository
 import com.vera.feature.viewing.domain.ViewingRepository
 import com.google.gson.Gson
-import java.io.File
 
 /**
  * Manual composition root.
@@ -46,22 +40,6 @@ import java.io.File
  * and explicit, which is enough until a measured need appears.
  */
 class VeraApplication : Application() {
-
-    override fun onCreate() {
-        super.onCreate()
-        // AUTH-TRACE: enable the temporary tracer for the auth investigation. It
-        // writes to both Logcat and an on-device file so the journal can be copied
-        // without Logcat. Remove with AuthTrace / the trace sinks.
-        val fileSink = FileAuthTraceSink(File(filesDir, FileAuthTraceSink.DEFAULT_FILE_NAME))
-        AuthTrace.install(CompositeAuthTraceSink(LogcatAuthTraceSink(), fileSink))
-    }
-
-    /**
-     * AUTH-TRACE: read access to the on-device journal, used by the debug-only
-     * "copy diagnostic journal" button. Remove with [AuthTrace].
-     */
-    val authTraceJournalReader: AuthTraceJournalReader
-        get() = AuthTrace as AuthTraceJournalReader
 
     /** Lazily-built singletons shared across the app. */
     val authRepository: AuthRepository by lazy {

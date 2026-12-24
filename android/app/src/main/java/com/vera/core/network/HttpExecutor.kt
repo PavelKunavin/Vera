@@ -27,48 +27,18 @@ internal class HttpExecutor(
      * closed here.
      */
     fun <T> execute(request: Request, mapSuccess: (String) -> T): T {
-        // AUTH-TRACE: record execute start/finish, method, path, duration and outcome.
-        // Duration is measured here (around the OkHttp execute + body read) so a
-        // caller can see whether the call returned, timed out, or was interrupted.
-        val startedAt = System.nanoTime()
-        AuthTrace.log("httpds.executeStart", "method" to request.method, "path" to request.url.encodedPath)
         val response = try {
             http.execute(request)
         } catch (io: IOException) {
-            // AUTH-TRACE: distinguish a socket read/connect timeout from other I/O
-            // failures and from a thread interrupt (which is how an OkHttp call
-            // surfaces cancellation while blocked in execute()).
-            AuthTrace.log(
-                "httpds.executeFailed",
-                "method" to request.method,
-                "path" to request.url.encodedPath,
-                "durationMs" to ((System.nanoTime() - startedAt) / 1_000_000),
-                "ex" to io.javaClass.simpleName,
-                "interrupted" to Thread.currentThread().isInterrupted,
-            )
             // Connection failures and timeouts.
             throw ApiException.Network(io.message ?: "network error", io)
         } catch (illegal: IllegalStateException) {
-            AuthTrace.log(
-                "httpds.executeFailed",
-                "method" to request.method,
-                "path" to request.url.encodedPath,
-                "durationMs" to ((System.nanoTime() - startedAt) / 1_000_000),
-                "ex" to illegal.javaClass.simpleName,
-            )
             // OkHttp throws this for a request that was already executed or a
             // malformed request; surface it as a server-side failure.
             throw ApiException.Server(null, illegal.message ?: "request could not be executed")
         }
         return response.use {
             val text = it.bodyText()
-            AuthTrace.log(
-                "httpds.executeEnd",
-                "method" to request.method,
-                "path" to request.url.encodedPath,
-                "durationMs" to ((System.nanoTime() - startedAt) / 1_000_000),
-                "code" to it.code,
-            )
             if (!it.isSuccessful) {
                 throw it.toApiException(gson, text)
             }

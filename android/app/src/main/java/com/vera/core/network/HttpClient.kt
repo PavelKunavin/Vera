@@ -1,15 +1,9 @@
 package com.vera.core.network
 
 import java.io.IOException
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Proxy
 import java.util.concurrent.TimeUnit
-import okhttp3.Call
-import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -40,31 +34,7 @@ class HttpClient(baseUrl: String, client: OkHttpClient = defaultClient()) {
     fun absoluteUrl(path: String): String = baseUrl + path
 
     /** Executes [request] and returns the response. The caller must close it. */
-    fun execute(request: Request): Response {
-        // AUTH-TRACE: record the start/finish of the blocking execute and its duration.
-        val startedAt = System.nanoTime()
-        AuthTrace.log("http.executeStart", "method" to request.method, "path" to request.url.encodedPath)
-        return try {
-            val response = client.newCall(request).execute()
-            AuthTrace.log(
-                "http.executeEnd",
-                "method" to request.method,
-                "path" to request.url.encodedPath,
-                "code" to response.code,
-                "durationMs" to ((System.nanoTime() - startedAt) / 1_000_000),
-            )
-            response
-        } catch (io: IOException) {
-            AuthTrace.log(
-                "http.executeFailed",
-                "method" to request.method,
-                "path" to request.url.encodedPath,
-                "durationMs" to ((System.nanoTime() - startedAt) / 1_000_000),
-                "ex" to io.javaClass.simpleName,
-            )
-            throw io
-        }
-    }
+    fun execute(request: Request): Response = client.newCall(request).execute()
 
     /**
      * Builds a request against the configured [baseUrl] for [path].
@@ -160,106 +130,7 @@ class HttpClient(baseUrl: String, client: OkHttpClient = defaultClient()) {
             .writeTimeout(30, TimeUnit.SECONDS)
             .callTimeout(60, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
-            // AUTH-TRACE: attach the temporary event listener for DNS/connect/request/
-            // response/callFailed tracing. Remove this line with AuthTraceEventListener.
-            .eventListenerFactory(AuthTraceEventListener.Factory)
             .build()
-    }
-}
-
-/**
- * AUTH-TRACE: temporary OkHttp [EventListener] that logs the transport phases of
- * one call. It records only the method, the URL path, opaque addresses and
- * exception types — never bodies, headers (including Authorization), the email
- * or the password. Remove together with [AuthTrace].
- */
-internal class AuthTraceEventListener : EventListener() {
-
-    private fun label(call: Call): Pair<String, String> =
-        call.request().method to call.request().url.encodedPath
-
-    override fun dnsStart(call: Call, domainName: String) {
-        AuthTrace.log("okhttp.dnsStart", "method" to label(call).first, "path" to label(call).second)
-    }
-
-    override fun dnsEnd(call: Call, domainName: String, inetAddressList: List<InetAddress>) {
-        AuthTrace.log(
-            "okhttp.dnsEnd",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "addresses" to inetAddressList.size,
-        )
-    }
-
-    override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
-        AuthTrace.log(
-            "okhttp.connectStart",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "host" to inetSocketAddress.hostString,
-            "port" to inetSocketAddress.port,
-        )
-    }
-
-    override fun connectEnd(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy, protocol: Protocol?) {
-        AuthTrace.log(
-            "okhttp.connectEnd",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "protocol" to protocol,
-        )
-    }
-
-    override fun connectFailed(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy, protocol: Protocol?, ioe: IOException) {
-        AuthTrace.log(
-            "okhttp.connectFailed",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "ex" to ioe.javaClass.simpleName,
-        )
-    }
-
-    override fun requestHeadersStart(call: Call) {
-        AuthTrace.log("okhttp.requestStart", "method" to label(call).first, "path" to label(call).second)
-    }
-
-    override fun requestBodyEnd(call: Call, byteCount: Long) {
-        AuthTrace.log(
-            "okhttp.requestBodyEnd",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "bytes" to byteCount,
-        )
-    }
-
-    override fun responseHeadersStart(call: Call) {
-        AuthTrace.log("okhttp.responseHeadersStart", "method" to label(call).first, "path" to label(call).second)
-    }
-
-    override fun responseHeadersEnd(call: Call, response: Response) {
-        AuthTrace.log(
-            "okhttp.responseHeadersEnd",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "code" to response.code,
-        )
-    }
-
-    override fun callFailed(call: Call, ioe: IOException) {
-        AuthTrace.log(
-            "okhttp.callFailed",
-            "method" to label(call).first,
-            "path" to label(call).second,
-            "ex" to ioe.javaClass.simpleName,
-        )
-    }
-
-    override fun canceled(call: Call) {
-        AuthTrace.log("okhttp.canceled", "method" to label(call).first, "path" to label(call).second)
-    }
-
-    object Factory : EventListener.Factory {
-        override fun create(call: Call): EventListener = AuthTraceEventListener()
     }
 }
 

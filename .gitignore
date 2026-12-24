@@ -12,9 +12,5 @@ backend/media/
 # Logs
 *.log
 
-
-# Compiled backend binary
-backend/vera-server
-
 # Compiled backend binary
 backend/vera-server
